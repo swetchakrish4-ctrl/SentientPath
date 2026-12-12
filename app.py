@@ -8,7 +8,7 @@ from frontend.sidebar import render_sidebar
 
 
 st.set_page_config(
-    page_title="OnboardAI",
+    page_title="SentientPath",
     page_icon="🎯",
     layout="wide"
 )

@@ -1,39 +1,52 @@
-# SentientPath: Next-Gen Talent Matcher
+# SentientPath: AI Talent Matcher
 
+SentientPath compares a candidate's resume with a job description, scores the fit, explains
+the skill gaps and suggests courses to close them. Matching is semantic rather than keyword
+based, so "Python Programming" counts toward "Python Developer". The language model runs
+locally through Ollama.
 
+## Features
 
-SentientPath AI is a high-performance, cross-domain talent acquisition engine powered by **DeepSeek-R1**. Unlike traditional ATS systems that rely on rigid keyword matching, SentientPath utilizes Semantic Analysis and **Explainable AI (XAI)** to bridge the gap between job requirements and candidate potential.
+* **Resume upload:** PDF, PowerPoint (`.pptx`) or email (`.eml`).
+* **Structured extraction:** DeepSeek-R1 (1.5B) pulls the skills out of both the resume and the job description as JSON.
+* **Semantic fit score:** `all-MiniLM-L6-v2` sentence embeddings with cosine similarity give an overall match percentage.
+* **Skill-gap analysis:** each required skill is compared against the candidate's skills by meaning; anything without a close match is reported as a gap.
+* **Learning roadmap:** every gap links to a course (Coursera / Udemy) or a YouTube search.
+* **Works across domains:** tech, healthcare, legal and finance roles need no extra setup.
 
----
+## How it works
 
-## ✨ Key Features
-* **Batch Analysis:** Process multiple resumes simultaneously and generate a ranked leaderboard.
-* **Explainable AI (Reasoning Trace):** We expose the internal `<think>` process of DeepSeek-R1, showing recruiters *why* the AI believes a candidate matches or lacks a skill.
-* **Cross-Domain Intelligence:** Zero-shot capability across Tech, Healthcare, Legal, and Finance without manual configuration.
-* **Personalized Learning Pathway:** Maps skill gaps to real-world educational resources (Coursera, Udemy, etc.).
+1. `backend/parser.py` extracts text from the uploaded file.
+2. `backend/ai_engine.py` asks DeepSeek-R1 for the skills in the resume and the job description.
+3. `backend/analytics.py` embeds both, computes the fit score and finds the missing skills
+   (the gap is the set of JD skills with no semantically similar resume skill).
+4. `frontend/visualizer.py` shows the score, the gaps and the learning roadmap.
 
+## Tech stack
 
+Streamlit · Ollama (DeepSeek-R1 1.5B) · sentence-transformers · pypdf · python-pptx · pandas · NumPy
 
-## 🧠 Skill-Gap Analysis Logic (High-Level)
+## Run it
 
-The core engine operates on a **Semantic Triple-Check** pipeline:
-
-1.  **Entity Extraction:** Using DeepSeek-R1, the system extracts a structured JSON manifold of skills from both the Job Description (JD) and the Resume.
-2.  **Normalization & Vector Mapping:** Skills are normalized (e.g., "MERN Stack" is decomposed into React, Node, etc.). We use lowercase stripping and semantic grouping to ensure "Python Developer" matches "Python Programming."
-3.  **Difference Set Logic (Gap Analysis):** * Let $S_{jd}$ be the set of skills required by the employer.
-    * Let $S_{res}$ be the set of skills identified in the resume.
-    * The **Skill Gap** is defined as $G = S_{jd} - S_{res}$.
-4.  **Reasoning Trace (XAI):** The model generates a natural language justification for the match, explaining how transferable skills (e.g., "Azure" vs "AWS") influence the final score.
-
-
-## 🛠️ Tech Stack & Dependencies
-
-* **Frontend:** Streamlit (Python)
-* **Brain:** DeepSeek-R1 (1.5B) via Ollama
-* **Data Parsing:** PyPDF2
-* **Data Handling:** Pandas & JSON
-
-### Dependencies
-Install the required libraries using:
 ```bash
-pip install streamlit pandas ollama PyPDF2
+# 1. Install Ollama (https://ollama.com) and pull the model
+ollama pull deepseek-r1:1.5b
+
+# 2. Install the Python dependencies
+pip install -r requirements.txt
+
+# 3. Start the app
+streamlit run app.py
+```
+
+Then paste a job description in the sidebar, upload a resume and click **Run Intelligent Analysis**.
+
+## Project layout
+
+```
+app.py               Streamlit entry point
+backend/             parsing, LLM extraction, scoring
+frontend/            sidebar and results / roadmap views
+data/courses.csv     course catalogue
+.streamlit/          theme configuration
+```
